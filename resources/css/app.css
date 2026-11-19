@@ -1,0 +1,52 @@
+@import "tailwindcss";
+
+@theme {
+    --font-sans: "Geist Variable", system-ui, sans-serif;
+    --font-mono: "Geist Mono Variable", ui-monospace, monospace;
+    --color-paper: #0b0c0e;
+    --color-surface: #141518;
+    --color-ink: #f2f1ee;
+    --color-muted: #aeb1bb;
+    --color-line: #2e3036;
+    --color-control: #646570;
+    --color-accent: #bef264;
+    --color-accent-hover: #d2fa8c;
+    --color-on-accent: #182209;
+    --color-tint: #242e19;
+    --color-danger: #ffa7a5;
+}
+
+:root {
+    color-scheme: dark;
+    --dialog-backdrop: #08090bcc;
+    --login-glow: #202818;
+}
+
+:root[data-theme="light"] {
+    color-scheme: light;
+    --color-paper: #f6f7f3;
+    --color-surface: #ffffff;
+    --color-ink: #22231f;
+    --color-muted: #61625b;
+    --color-line: #dfe3d8;
+    --color-control: #7b8273;
+    --color-accent: #486610;
+    --color-accent-hover: #38520b;
+    --color-on-accent: #ffffff;
+    --color-tint: #e8f2d3;
+    --color-danger: #a52828;
+    --dialog-backdrop: #22231f88;
+    --login-glow: #e6eed5;
+}
+body { @apply bg-paper text-ink antialiased; }
+button { @apply cursor-pointer; }
+button:disabled { @apply cursor-wait opacity-60; }
+:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 3px; }
+dialog::backdrop { background: var(--dialog-backdrop); backdrop-filter: blur(3px); }
+body:has(dialog[open]) { overflow: hidden; }
+
+.display-title { letter-spacing: -0.055em; }
+
+.login-backdrop {
+    background: radial-gradient(ellipse at top, var(--login-glow) 0%, transparent 48%);
+}
