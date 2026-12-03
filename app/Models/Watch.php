@@ -6,7 +6,7 @@ use Illuminate\Database\Eloquent\Model;
 
 class Watch extends Model
 {
-    protected $fillable = ['brand', 'name', 'serial', 'rfid', 'reseller_price', 'status', 'eta', 'photo_path', 'reserved_by', 'buyer_name', 'owner_name'];
+    protected $fillable = ['brand', 'name', 'serial', 'rfid', 'reseller_price', 'status', 'eta', 'photo_path', 'reserved_by', 'buyer_name', 'owner_name', 'remarks'];
 
     protected function casts(): array
     {

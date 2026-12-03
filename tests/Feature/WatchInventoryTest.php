@@ -20,7 +20,7 @@ class WatchInventoryTest extends TestCase
         $this->actingAs($admin);
         Storage::fake('local');
         $watch = ['brand' => 'Tissot', 'name' => 'PRX', 'serial' => 'PRX-001',
-            'rfid' => 'TAG-001', 'reseller_price' => '24000.50', 'status' => 'on_hand', 'owner_name' => 'Original Owner'];
+            'rfid' => 'TAG-001', 'reseller_price' => '24000.50', 'status' => 'on_hand', 'owner_name' => 'Original Owner', 'remarks' => 'Box included'];
 
         $this->post('/watches', $watch)->assertRedirect('/');
         $this->assertDatabaseHas('watches', [...$watch, 'eta' => null, 'photo_path' => null]);
@@ -30,7 +30,10 @@ class WatchInventoryTest extends TestCase
         $this->post('/watches', $incoming)->assertSessionHasErrors(['eta']);
 
         $png = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aGmQAAAAASUVORK5CYII=');
-        $photo = UploadedFile::fake()->createWithContent('watch.png', $png);
+        $oversizedPhoto = UploadedFile::fake()->createWithContent('watch.png', $png)->size(20481);
+        $this->post('/watches', [...$incoming, 'eta' => '2026-12-01', 'photo' => $oversizedPhoto])
+            ->assertSessionHasErrors('photo');
+        $photo = UploadedFile::fake()->createWithContent('watch.png', $png)->size(20480);
         $this->post('/watches', [...$incoming, 'eta' => '2026-12-01', 'photo' => $photo])->assertRedirect('/');
         $this->assertDatabaseHas('watches', [...$incoming, 'eta' => '2026-12-01']);
 
@@ -41,6 +44,7 @@ class WatchInventoryTest extends TestCase
             ->where('watches.0.status', 'in_transit')
             ->where('watches.1.status', 'on_hand')
             ->where('watches.1.owner_name', 'Original Owner')
+            ->where('watches.1.remarks', 'Box included')
         );
 
         $saved = Watch::where('serial', 'PRX-002')->firstOrFail();
@@ -50,8 +54,8 @@ class WatchInventoryTest extends TestCase
         $url = '/watches/'.$saved->id;
         $this->patch($url.'/status', ['from_status' => 'in_transit', 'status' => 'on_hand'])->assertRedirect('/');
         $this->assertDatabaseHas('watches', ['id' => $saved->id, 'status' => 'on_hand', 'received_on' => now('Asia/Manila')->toDateString()]);
-        $this->patch($url, [...$incoming, 'brand' => '=Tissot', 'from_status' => 'on_hand', 'owner_name' => 'Updated Owner'])->assertRedirect('/');
-        $this->assertDatabaseHas('watches', ['id' => $saved->id, 'brand' => '=Tissot', 'photo_path' => $saved->photo_path, 'owner_name' => 'Updated Owner']);
+        $this->patch($url, [...$incoming, 'brand' => '=Tissot', 'from_status' => 'on_hand', 'owner_name' => 'Updated Owner', 'remarks' => 'Box and extra links'])->assertRedirect('/');
+        $this->assertDatabaseHas('watches', ['id' => $saved->id, 'brand' => '=Tissot', 'photo_path' => $saved->photo_path, 'owner_name' => 'Updated Owner', 'remarks' => 'Box and extra links']);
         $this->patch($url.'/status', ['from_status' => 'on_hand', 'status' => 'reserved'])->assertSessionHasErrors('reserved_by');
         $this->patch($url.'/status', ['from_status' => 'on_hand', 'status' => 'reserved', 'reserved_by' => 'Test Reservation'])->assertRedirect('/');
         $this->patch($url.'/status', ['from_status' => 'reserved', 'status' => 'sold'])->assertSessionHasErrors('buyer_name');
@@ -80,7 +84,7 @@ class WatchInventoryTest extends TestCase
         $watch = Watch::create([
             'brand' => 'Tissot', 'name' => 'PRX', 'serial' => 'PRX-003',
             'rfid' => 'TAG-003', 'reseller_price' => '12000.00', 'status' => 'sold',
-            'reserved_by' => 'Test Reservation', 'buyer_name' => 'Test Buyer', 'owner_name' => 'Private Owner',
+            'reserved_by' => 'Test Reservation', 'buyer_name' => 'Test Buyer', 'owner_name' => 'Private Owner', 'remarks' => 'Private note',
         ]);
         $url = '/watches/'.$watch->id;
 
@@ -94,6 +98,7 @@ class WatchInventoryTest extends TestCase
             ->missing('watches.0.reserved_by')
             ->missing('watches.0.buyer_name')
             ->missing('watches.0.owner_name')
+            ->missing('watches.0.remarks')
         );
         $this->get('/watches/report')->assertRedirect('/login');
         $this->post('/login', ['email' => $viewer->email, 'password' => 'wrong'])->assertSessionHasErrors('email');
@@ -106,6 +111,7 @@ class WatchInventoryTest extends TestCase
             ->missing('watches.0.reserved_by')
             ->missing('watches.0.buyer_name')
             ->missing('watches.0.owner_name')
+            ->missing('watches.0.remarks')
         );
         $this->post('/watches')->assertForbidden();
         $this->patch($url)->assertForbidden();

@@ -17,7 +17,11 @@ const tab = ref('on_hand')
 const query = ref('')
 const dialog = ref()
 const editing = ref(null)
-const form = useForm({ brand: '', name: '', serial: '', rfid: '', reseller_price: '', status: 'on_hand', eta: '', photo: null, reserved_by: '', buyer_name: '', owner_name: '' })
+const photoInput = ref()
+const photoError = ref('')
+const form = useForm({ brand: '', name: '', serial: '', rfid: '', reseller_price: '', status: 'on_hand', eta: '', photo: null, reserved_by: '', buyer_name: '', owner_name: '', remarks: '' })
+const maxPhotoBytes = 20 * 1024 * 1024
+const photoSize = computed(() => form.photo ? (form.photo.size / 1024 / 1024).toFixed(1) : '')
 const fields = [
     { key: 'brand', label: 'Brand', placeholder: 'Tissot', max: 80 },
     { key: 'name', label: 'Watch name', placeholder: 'PRX', max: 100 },
@@ -42,6 +46,7 @@ function openForm(watch = null) {
     editing.value = watch
     form.reset()
     form.clearErrors()
+    photoError.value = ''
     dialog.value.querySelector('form').reset()
     form.status = watch?.status ?? (tab.value === 'in_transit' ? 'in_transit' : 'on_hand')
     if (watch) {
@@ -51,10 +56,25 @@ function openForm(watch = null) {
         form.reserved_by = watch.reserved_by ?? ''
         form.buyer_name = watch.buyer_name ?? ''
         form.owner_name = watch.owner_name ?? ''
+        form.remarks = watch.remarks ?? ''
     }
     dialog.value.showModal()
 }
+function selectPhoto(event) {
+    const file = event.target.files[0] ?? null
+    form.clearErrors('photo')
+    form.photo = file
+    photoError.value = file?.size > maxPhotoBytes ? 'Choose a photo that is 20 MB or smaller.' : ''
+}
+function clearPhoto() {
+    photoInput.value.value = ''
+    form.photo = null
+    form.clearErrors('photo')
+    photoError.value = ''
+}
 function save() {
+    if (photoError.value || form.processing) return
+
     const id = editing.value?.id
     form.transform(data => id ? { ...data, from_status: editing.value.status, _method: 'PATCH' } : data).post(id ? '/watches/' + id : '/watches', {
         forceFormData: true,
@@ -150,6 +170,10 @@ function save() {
                                     <p class="font-semibold">{{ watch.name }}</p>
                                     <p class="text-sm text-muted">{{ watch.brand }}</p>
                                     <p v-if="watch.owner_name" class="text-sm text-muted">Owner: {{ watch.owner_name }}</p>
+                                    <details v-if="watch.remarks" class="mt-1 text-sm">
+                                        <summary class="cursor-pointer font-medium text-accent">Remarks</summary>
+                                        <p class="mt-1 whitespace-pre-wrap text-muted">{{ watch.remarks }}</p>
+                                    </details>
                                     <p v-if="watch.received_on" class="text-sm text-muted">Received {{ eta(watch.received_on) }}</p>
                                     <p v-if="watch.reserved_by" class="text-sm text-muted">Reserved by {{ watch.reserved_by }}</p>
                                     <p v-if="watch.buyer_name" class="text-sm text-muted">Buyer {{ watch.buyer_name }}</p>
@@ -181,6 +205,10 @@ function save() {
                         <div v-if="watch.reserved_by" class="min-w-0"><dt class="text-sm text-muted">Reserved by</dt><dd class="wrap-anywhere">{{ watch.reserved_by }}</dd></div>
                         <div v-if="watch.buyer_name" class="min-w-0"><dt class="text-sm text-muted">Buyer</dt><dd class="wrap-anywhere">{{ watch.buyer_name }}</dd></div>
                     </dl>
+                    <details v-if="watch.remarks" class="mt-3 wrap-anywhere border-t border-line pt-2 text-sm">
+                        <summary class="min-h-11 cursor-pointer content-center font-medium text-accent">Remarks</summary>
+                        <p class="whitespace-pre-wrap text-muted">{{ watch.remarks }}</p>
+                    </details>
                     <WatchActions v-if="canManage" :watch="watch" class="mt-4 border-t border-line pt-3" @edit="openForm" />
                 </li>
             </ul>
@@ -230,17 +258,27 @@ function save() {
                     <input v-model="form.buyer_name" required maxlength="120" :class="inputClass" :aria-invalid="!!form.errors.buyer_name" />
                     <span v-if="form.errors.buyer_name" class="mt-1 block text-danger">{{ form.errors.buyer_name }}</span>
                 </label>
-                <label class="block min-w-0 text-sm font-medium sm:col-span-2">
-                    <span class="flex items-center gap-2"><ImagePlus :size="17" /> {{ editing?.photo_url ? 'Replace photo' : 'Watch photo' }} <span class="font-normal text-muted">(optional)</span></span>
-                    <input type="file" accept="image/jpeg,image/png,image/webp" @change="form.photo = $event.target.files[0] ?? null" :aria-invalid="!!form.errors.photo"
-                        class="mt-2 w-full rounded-xl border border-dashed border-line p-2 text-base file:mr-2 file:rounded-lg file:bg-tint file:px-3 file:py-2 file:text-sm file:font-semibold file:text-accent" />
-                    <span class="mt-1 block font-normal text-muted">JPG, PNG, or WebP up to 5 MB</span>
-                    <span v-if="form.errors.photo" class="mt-1 block text-danger">{{ form.errors.photo }}</span>
+                <label class="block text-sm font-medium sm:col-span-2">Remarks <span class="font-normal text-muted">(optional)</span>
+                    <textarea v-model="form.remarks" rows="3" maxlength="1000" placeholder="Condition, included accessories, or other notes"
+                        :class="inputClass" class="py-2.5" :aria-invalid="!!form.errors.remarks" aria-describedby="remarks-help" />
+                    <span id="remarks-help" class="block font-normal text-muted">Visible to admins only. Max 1,000 characters.</span>
+                    <span v-if="form.errors.remarks" class="mt-1 block text-danger">{{ form.errors.remarks }}</span>
                 </label>
+                <div class="min-w-0 text-sm font-medium sm:col-span-2">
+                    <label for="watch-photo" class="flex items-center gap-2"><ImagePlus :size="17" /> {{ editing?.photo_url ? 'Replace photo' : 'Watch photo' }} <span class="font-normal text-muted">(optional)</span></label>
+                    <input id="watch-photo" ref="photoInput" type="file" accept="image/jpeg,image/png,image/webp" @change="selectPhoto" :aria-invalid="!!(photoError || form.errors.photo)" aria-describedby="watch-photo-help"
+                        class="mt-2 w-full rounded-xl border border-dashed border-line p-2 text-base file:mr-2 file:rounded-lg file:bg-tint file:px-3 file:py-2 file:text-sm file:font-semibold file:text-accent" />
+                    <p id="watch-photo-help" class="mt-1 font-normal text-muted">JPG, PNG, or WebP up to 20 MB</p>
+                    <div v-if="form.photo" class="mt-1 flex items-center justify-between gap-2">
+                        <p class="min-w-0 wrap-anywhere font-normal text-muted">{{ form.photo.name }} · {{ photoSize }} MB</p>
+                        <button type="button" @click="clearPhoto" :disabled="form.processing" class="min-h-11 shrink-0 rounded-lg px-2 font-semibold text-accent hover:bg-tint">Clear selection</button>
+                    </div>
+                    <p v-if="photoError || form.errors.photo" role="alert" class="mt-1 text-danger">{{ photoError || form.errors.photo }}</p>
+                </div>
             </div>
             <div class="flex shrink-0 justify-end gap-2 border-t border-line px-5 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
                 <button type="button" @click="dialog.close()" :disabled="form.processing" class="min-h-12 rounded-xl border border-line px-4 font-semibold hover:bg-paper">Cancel</button>
-                <button type="submit" :disabled="form.processing" class="min-h-12 flex-1 rounded-xl bg-accent px-5 font-semibold text-on-accent hover:bg-accent-hover sm:flex-none">{{ form.processing ? 'Saving…' : 'Save watch' }}</button>
+                <button type="submit" :disabled="form.processing || !!photoError" class="min-h-12 flex-1 rounded-xl bg-accent px-5 font-semibold text-on-accent hover:bg-accent-hover sm:flex-none">{{ form.progress && form.photo ? `Uploading ${form.progress.percentage}%` : form.processing ? 'Saving…' : 'Save watch' }}</button>
             </div>
         </form>
     </dialog>
