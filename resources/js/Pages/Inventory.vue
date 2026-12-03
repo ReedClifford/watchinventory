@@ -16,6 +16,8 @@ const tabs = [
 const tab = ref('on_hand')
 const query = ref('')
 const dialog = ref()
+const photoDialog = ref()
+const previewWatch = ref(null)
 const editing = ref(null)
 const photoInput = ref()
 const photoError = ref('')
@@ -43,6 +45,11 @@ const money = new Intl.NumberFormat('en-PH', { style: 'currency', currency: 'PHP
 const dates = new Intl.DateTimeFormat('en-PH', { dateStyle: 'medium', timeZone: 'UTC' })
 const eta = value => value ? dates.format(new Date(value)) : '—'
 const inputClass = 'mt-1.5 min-h-12 w-full rounded-xl border border-control bg-paper px-3 text-base focus:border-accent'
+function openPhoto(watch) {
+    previewWatch.value = watch
+    photoDialog.value.showModal()
+}
+
 function openForm(watch = null) {
     editing.value = watch
     form.reset()
@@ -165,7 +172,10 @@ function save() {
                     <tr v-for="watch in rows" :key="watch.id" class="hover:bg-paper/50">
                         <td class="px-5 py-3">
                             <div class="flex items-center gap-3">
-                                <img v-if="watch.photo_url" :src="watch.photo_url" alt="" loading="lazy" class="size-12 shrink-0 rounded-lg object-cover" />
+                                <button v-if="watch.photo_url" type="button" @click="openPhoto(watch)" :aria-label="'Enlarge photo of ' + watch.name"
+                                    class="size-12 shrink-0 cursor-zoom-in overflow-hidden rounded-lg bg-paper hover:ring-2 hover:ring-accent">
+                                    <img :src="watch.photo_url" alt="" loading="lazy" class="size-full object-cover" />
+                                </button>
                                 <span v-else class="grid size-12 shrink-0 place-items-center rounded-lg bg-tint text-accent"><Watch :size="20" /></span>
                                 <div class="min-w-0 wrap-anywhere">
                                     <p class="font-semibold">{{ watch.name }}</p>
@@ -193,14 +203,17 @@ function save() {
             <ul v-if="rows.length" class="grid gap-3 bg-paper/45 p-3 sm:grid-cols-2 sm:p-4" :class="signedIn ? 'lg:hidden' : 'lg:grid-cols-3'">
                 <li v-for="watch in rows" :key="watch.id" class="min-w-0 rounded-xl border border-line bg-surface p-4">
                     <div class="flex items-center gap-3">
-                        <img v-if="watch.photo_url" :src="watch.photo_url" alt="" loading="lazy" class="size-16 shrink-0 rounded-lg bg-paper object-cover" />
+                        <button v-if="watch.photo_url" type="button" @click="openPhoto(watch)" :aria-label="'Enlarge photo of ' + watch.name"
+                            class="size-16 shrink-0 cursor-zoom-in overflow-hidden rounded-lg bg-paper hover:ring-2 hover:ring-accent">
+                            <img :src="watch.photo_url" alt="" loading="lazy" class="size-full object-cover" />
+                        </button>
                         <span v-else class="grid size-14 shrink-0 place-items-center rounded-lg bg-tint text-accent"><Watch :size="22" /></span>
                         <div class="min-w-0 wrap-anywhere"><p class="text-sm text-muted">{{ watch.brand }}</p><h3 class="text-lg leading-snug font-semibold tracking-tight">{{ watch.name }}</h3></div>
                     </div>
-                    <dl v-if="signedIn || tab === 'in_transit' || watch.received_on" class="mt-4 grid grid-cols-2 gap-3 border-t border-line pt-3">
+                    <dl class="mt-4 grid grid-cols-2 gap-3 border-t border-line pt-3">
                         <div v-if="signedIn" class="min-w-0"><dt class="text-sm text-muted">Serial number</dt><dd class="wrap-anywhere font-mono text-sm">{{ watch.serial ?? '—' }}</dd></div>
                         <div v-if="signedIn" class="min-w-0"><dt class="text-sm text-muted">RFID</dt><dd class="wrap-anywhere font-mono text-sm">{{ watch.rfid ?? '—' }}</dd></div>
-                        <div v-if="signedIn"><dt class="text-sm text-muted">Reseller price</dt><dd class="wrap-anywhere font-semibold tabular-nums">{{ money.format(watch.reseller_price) }}</dd></div>
+                        <div><dt class="text-sm text-muted">Reseller price</dt><dd class="wrap-anywhere font-semibold tabular-nums">{{ money.format(watch.reseller_price) }}</dd></div>
                         <div v-if="tab === 'in_transit'"><dt class="text-sm text-muted">ETA</dt><dd>{{ eta(watch.eta) }}</dd></div>
                         <div v-if="watch.received_on"><dt class="text-sm text-muted">Received on</dt><dd>{{ eta(watch.received_on) }}</dd></div>
                         <div v-if="watch.owner_name" class="min-w-0"><dt class="text-sm text-muted">Owner</dt><dd class="wrap-anywhere">{{ watch.owner_name }}</dd></div>
@@ -208,7 +221,7 @@ function save() {
                         <div v-if="watch.reserved_by" class="min-w-0"><dt class="text-sm text-muted">Reserved by</dt><dd class="wrap-anywhere">{{ watch.reserved_by }}</dd></div>
                         <div v-if="watch.buyer_name" class="min-w-0"><dt class="text-sm text-muted">Buyer</dt><dd class="wrap-anywhere">{{ watch.buyer_name }}</dd></div>
                     </dl>
-                    <details v-if="watch.remarks" class="mt-3 wrap-anywhere border-t border-line pt-2 text-sm">
+                    <details v-if="watch.remarks" :open="!signedIn" class="mt-3 wrap-anywhere border-t border-line pt-2 text-sm">
                         <summary class="min-h-11 cursor-pointer content-center font-medium text-accent">Remarks</summary>
                         <p class="whitespace-pre-wrap text-muted">{{ watch.remarks }}</p>
                     </details>
@@ -217,6 +230,17 @@ function save() {
             </ul>
         </section>
     </main>
+
+    <dialog ref="photoDialog" aria-labelledby="watch-photo-title" @close="previewWatch = null"
+        class="fixed inset-0 m-auto w-[calc(100%_-_2rem)] max-w-4xl overflow-hidden rounded-2xl border border-line bg-surface text-ink">
+        <header class="flex items-center justify-between gap-3 border-b border-line px-4 py-2">
+            <h2 id="watch-photo-title" class="min-w-0 truncate font-semibold">{{ previewWatch?.brand }} {{ previewWatch?.name }}</h2>
+            <button type="button" @click="photoDialog.close()" aria-label="Close photo" autofocus
+                class="grid size-11 shrink-0 place-items-center rounded-lg hover:bg-paper"><X :size="22" aria-hidden="true" /></button>
+        </header>
+        <img v-if="previewWatch" :src="previewWatch.photo_url" :alt="previewWatch.brand + ' ' + previewWatch.name"
+            class="max-h-[76dvh] w-full bg-paper object-contain" />
+    </dialog>
 
     <dialog v-if="canManage" ref="dialog" aria-labelledby="add-title" @cancel="form.processing && $event.preventDefault()"
         class="fixed inset-0 m-0 h-dvh max-h-none w-full max-w-none bg-surface text-ink sm:m-auto sm:h-fit sm:max-h-[90dvh] sm:max-w-xl sm:rounded-2xl">
@@ -264,7 +288,7 @@ function save() {
                 <label class="block text-sm font-medium sm:col-span-2">Remarks <span class="font-normal text-muted">(optional)</span>
                     <textarea v-model="form.remarks" rows="3" maxlength="1000" placeholder="Condition, included accessories, or other notes"
                         :class="inputClass" class="py-2.5" :aria-invalid="!!form.errors.remarks" aria-describedby="remarks-help" />
-                    <span id="remarks-help" class="block font-normal text-muted">Visible to admins only. Max 1,000 characters.</span>
+                    <span id="remarks-help" class="block font-normal text-muted">Visible to anyone browsing the inventory. Max 1,000 characters.</span>
                     <span v-if="form.errors.remarks" class="mt-1 block text-danger">{{ form.errors.remarks }}</span>
                 </label>
                 <div class="min-w-0 text-sm font-medium sm:col-span-2">

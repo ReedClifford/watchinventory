@@ -24,7 +24,7 @@ Use your own email addresses. The command prompts for the display name and a pas
 
 - **Admin** can add and edit watches, mark incoming watches as received, reserve or sell on-hand watches, release reservations, and download a PDF with stock totals and all watch records. **Reseller catalog** exports selected on-hand watches as a shareable PDF with photos and reseller prices. Enable PHP GD for photo thumbnails.
 - **Viewer** can browse all four stock tabs and see watch photos, serial numbers, RFID tags, and reseller prices.
-- **Guest** sees a read-only catalog with watch names, photos, stock status, and ETA. Use **Sign in** to open an account.
+- **Guest** sees a read-only catalog with watch names, photos, stock status, ETA, reseller prices, and remarks. Use **Sign in** to open an account.
 
 Reservations require the name of the person reserving. Marking a watch sold requires the buyer name. Only admins can see or edit these names and include them in PDF reports.
 

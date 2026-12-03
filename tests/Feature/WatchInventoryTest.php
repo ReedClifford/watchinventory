@@ -95,7 +95,7 @@ class WatchInventoryTest extends TestCase
         $watch = Watch::create([
             'brand' => 'Tissot', 'name' => 'PRX', 'serial' => 'PRX-003',
             'rfid' => 'TAG-003', 'reseller_price' => '12000.00', 'status' => 'sold',
-            'reserved_by' => 'Test Reservation', 'buyer_name' => 'Test Buyer', 'owner_name' => 'Private Owner', 'remarks' => 'Private note',
+            'reserved_by' => 'Test Reservation', 'buyer_name' => 'Test Buyer', 'owner_name' => 'Private Owner', 'remarks' => 'Box included',
             'reference_number' => 'T137.407.11.041.00',
         ]);
         $url = '/watches/'.$watch->id;
@@ -106,11 +106,11 @@ class WatchInventoryTest extends TestCase
             ->where('watches.0.name', 'PRX')
             ->missing('watches.0.serial')
             ->missing('watches.0.rfid')
-            ->missing('watches.0.reseller_price')
+            ->where('watches.0.reseller_price', '12000.00')
             ->missing('watches.0.reserved_by')
             ->missing('watches.0.buyer_name')
             ->missing('watches.0.owner_name')
-            ->missing('watches.0.remarks')
+            ->where('watches.0.remarks', 'Box included')
             ->missing('watches.0.reference_number')
         );
         $this->get('/watches/report')->assertRedirect('/login');
@@ -124,7 +124,7 @@ class WatchInventoryTest extends TestCase
             ->missing('watches.0.reserved_by')
             ->missing('watches.0.buyer_name')
             ->missing('watches.0.owner_name')
-            ->missing('watches.0.remarks')
+            ->where('watches.0.remarks', 'Box included')
             ->missing('watches.0.reference_number')
         );
         $this->post('/watches')->assertForbidden();

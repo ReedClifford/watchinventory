@@ -31,12 +31,12 @@ class WatchController
     {
         $user = $request->user();
         $canManage = $user?->can('manage-inventory') ?? false;
-        $fields = ['id', 'brand', 'name', 'status', 'eta', 'received_on'];
+        $fields = ['id', 'brand', 'name', 'status', 'eta', 'received_on', 'reseller_price', 'remarks'];
         if ($user) {
-            $fields = [...$fields, 'serial', 'rfid', 'reseller_price'];
+            $fields = [...$fields, 'serial', 'rfid'];
         }
         if ($canManage) {
-            $fields = [...$fields, 'reserved_by', 'buyer_name', 'owner_name', 'remarks', 'reference_number'];
+            $fields = [...$fields, 'reserved_by', 'buyer_name', 'owner_name', 'reference_number'];
         }
 
         return Inertia::render('Inventory', [
