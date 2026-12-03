@@ -28,6 +28,6 @@ Use your own email addresses. The command prompts for the display name and a pas
 
 Reservations require the name of the person reserving. Marking a watch sold requires the buyer name. Only admins can see or edit these names and include them in PDF reports.
 
-Marking an incoming watch as received records the current date in Manila and moves it to **On hand**. The original ETA is retained in the record. Serial numbers and RFID tags must be unique.
+Marking an incoming watch as received records the current date in Manila and moves it to **On hand**. The original ETA is retained in the record. Serial numbers and RFID tags are optional and must be unique when provided.
 
 Run the tests with `php artisan test`. The test suite uses in-memory SQLite via PDO SQLite.

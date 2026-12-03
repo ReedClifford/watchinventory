@@ -25,7 +25,7 @@ const photoSize = computed(() => form.photo ? (form.photo.size / 1024 / 1024).to
 const fields = [
     { key: 'brand', label: 'Brand', placeholder: 'Tissot', max: 80 },
     { key: 'name', label: 'Watch name', placeholder: 'PRX', max: 100 },
-    { key: 'serial', label: 'Serial number', placeholder: 'Enter serial number', max: 100 },
+    { key: 'serial', label: 'Serial number', placeholder: 'Enter serial number', max: 100, optional: true },
     { key: 'rfid', label: 'RFID', placeholder: 'Enter RFID tag', max: 100, optional: true },
 ]
 const counts = computed(() => Object.fromEntries(tabs.map(item => [
@@ -180,7 +180,7 @@ function save() {
                                 </div>
                             </div>
                         </td>
-                        <td class="wrap-anywhere px-4 py-3 font-mono text-sm">{{ watch.serial }}</td>
+                        <td class="wrap-anywhere px-4 py-3 font-mono text-sm">{{ watch.serial ?? '—' }}</td>
                         <td class="wrap-anywhere px-4 py-3 font-mono text-sm">{{ watch.rfid ?? '—' }}</td>
                         <td class="wrap-anywhere px-4 py-3 text-right font-mono text-sm font-semibold">{{ money.format(watch.reseller_price) }}</td>
                         <td v-if="tab === 'in_transit'" class="px-4 py-3">{{ eta(watch.eta) }}</td>
@@ -196,7 +196,7 @@ function save() {
                         <div class="min-w-0 wrap-anywhere"><p class="text-sm text-muted">{{ watch.brand }}</p><h3 class="text-lg leading-snug font-semibold tracking-tight">{{ watch.name }}</h3></div>
                     </div>
                     <dl v-if="signedIn || tab === 'in_transit' || watch.received_on" class="mt-4 grid grid-cols-2 gap-3 border-t border-line pt-3">
-                        <div v-if="signedIn" class="min-w-0"><dt class="text-sm text-muted">Serial number</dt><dd class="wrap-anywhere font-mono text-sm">{{ watch.serial }}</dd></div>
+                        <div v-if="signedIn" class="min-w-0"><dt class="text-sm text-muted">Serial number</dt><dd class="wrap-anywhere font-mono text-sm">{{ watch.serial ?? '—' }}</dd></div>
                         <div v-if="signedIn" class="min-w-0"><dt class="text-sm text-muted">RFID</dt><dd class="wrap-anywhere font-mono text-sm">{{ watch.rfid ?? '—' }}</dd></div>
                         <div v-if="signedIn"><dt class="text-sm text-muted">Reseller price</dt><dd class="wrap-anywhere font-semibold tabular-nums">{{ money.format(watch.reseller_price) }}</dd></div>
                         <div v-if="tab === 'in_transit'"><dt class="text-sm text-muted">ETA</dt><dd>{{ eta(watch.eta) }}</dd></div>

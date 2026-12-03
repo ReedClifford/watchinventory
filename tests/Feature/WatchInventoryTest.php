@@ -76,6 +76,15 @@ class WatchInventoryTest extends TestCase
         $this->assertDatabaseHas('watches', ['serial' => 'PRX-005', 'rfid' => null]);
         $csv = $this->get('/watches/export')->assertOk()->streamedContent();
         $this->assertStringContainsString('PRX-005,,24000.50', $csv);
+
+        $withoutSerial = array_diff_key($watch, ['serial' => true, 'rfid' => true]);
+        $this->post('/watches', [...$withoutSerial, 'name' => 'No serial'])->assertRedirect('/');
+        $this->assertDatabaseHas('watches', ['name' => 'No serial', 'serial' => null, 'rfid' => null]);
+        $this->patch($url, [...$withoutSerial, 'from_status' => 'sold', 'serial' => '', 'rfid' => 'TAG-002',
+            'reserved_by' => 'Test Reservation', 'buyer_name' => 'Test Buyer'])->assertRedirect('/');
+        $this->assertDatabaseHas('watches', ['id' => $saved->id, 'serial' => null, 'rfid' => 'TAG-002']);
+        $csv = $this->get('/watches/export')->assertOk()->streamedContent();
+        $this->assertStringContainsString(',,TAG-002,24000.50', $csv);
     }
 
     public function test_viewers_can_sign_in_and_view_but_cannot_manage_inventory(): void
