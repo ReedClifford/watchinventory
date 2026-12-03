@@ -111,7 +111,7 @@ class WatchInventoryTest extends TestCase
             ->missing('watches.0.buyer_name')
             ->missing('watches.0.owner_name')
             ->where('watches.0.remarks', 'Box included')
-            ->missing('watches.0.reference_number')
+            ->where('watches.0.reference_number', 'T137.407.11.041.00')
         );
         $this->get('/watches/report')->assertRedirect('/login');
         $this->post('/login', ['email' => $viewer->email, 'password' => 'wrong'])->assertSessionHasErrors('email');
@@ -125,7 +125,7 @@ class WatchInventoryTest extends TestCase
             ->missing('watches.0.buyer_name')
             ->missing('watches.0.owner_name')
             ->where('watches.0.remarks', 'Box included')
-            ->missing('watches.0.reference_number')
+            ->where('watches.0.reference_number', 'T137.407.11.041.00')
         );
         $this->post('/watches')->assertForbidden();
         $this->patch($url)->assertForbidden();

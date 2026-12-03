@@ -1,7 +1,7 @@
 <script setup>
-import { computed, ref } from 'vue'
+import { computed, nextTick, ref } from 'vue'
 import { Head, Link, useForm } from '@inertiajs/vue3'
-import { Watch, Plus, Search, Package, Truck, X, Check, ImagePlus, Bookmark, FileText, LogIn, LogOut, ShieldCheck, Eye } from 'lucide-vue-next'
+import { Watch, Plus, Search, Package, Truck, X, Check, ImagePlus, Bookmark, FileText, LogIn, LogOut, ShieldCheck, Eye, ZoomIn } from 'lucide-vue-next'
 import WatchActions from './WatchActions.vue'
 import ThemeToggle from '../Components/ThemeToggle.vue'
 import ResellerCatalog from '../Components/ResellerCatalog.vue'
@@ -18,6 +18,7 @@ const query = ref('')
 const dialog = ref()
 const photoDialog = ref()
 const previewWatch = ref(null)
+const previewState = ref('loading')
 const editing = ref(null)
 const photoInput = ref()
 const photoError = ref('')
@@ -45,9 +46,11 @@ const money = new Intl.NumberFormat('en-PH', { style: 'currency', currency: 'PHP
 const dates = new Intl.DateTimeFormat('en-PH', { dateStyle: 'medium', timeZone: 'UTC' })
 const eta = value => value ? dates.format(new Date(value)) : '—'
 const inputClass = 'mt-1.5 min-h-12 w-full rounded-xl border border-control bg-paper px-3 text-base focus:border-accent'
-function openPhoto(watch) {
+async function openPhoto(watch) {
+    previewState.value = 'loading'
     previewWatch.value = watch
-    photoDialog.value.showModal()
+    await nextTick()
+    if (!photoDialog.value.open) photoDialog.value.showModal()
 }
 
 function openForm(watch = null) {
@@ -173,14 +176,15 @@ function save() {
                         <td class="px-5 py-3">
                             <div class="flex items-center gap-3">
                                 <button v-if="watch.photo_url" type="button" @click="openPhoto(watch)" :aria-label="'Enlarge photo of ' + watch.name"
-                                    class="size-12 shrink-0 cursor-zoom-in overflow-hidden rounded-lg bg-paper hover:ring-2 hover:ring-accent">
+                                    class="relative size-12 shrink-0 cursor-zoom-in overflow-hidden rounded-lg bg-paper hover:ring-2 hover:ring-accent">
                                     <img :src="watch.photo_url" alt="" loading="lazy" class="size-full object-cover" />
+                                    <ZoomIn :size="18" aria-hidden="true" class="absolute right-0.5 bottom-0.5 rounded bg-black/75 p-0.5 text-white" />
                                 </button>
                                 <span v-else class="grid size-12 shrink-0 place-items-center rounded-lg bg-tint text-accent"><Watch :size="20" /></span>
                                 <div class="min-w-0 wrap-anywhere">
                                     <p class="font-semibold">{{ watch.name }}</p>
                                     <p class="text-sm text-muted">{{ watch.brand }}</p>
-                                    <p v-if="watch.reference_number" class="text-sm text-muted">Ref. <span class="font-mono">{{ watch.reference_number }}</span></p>
+                                    <p v-if="watch.reference_number" class="text-sm text-muted">Ref. <span class="font-mono text-ink">{{ watch.reference_number }}</span></p>
                                     <p v-if="watch.owner_name" class="text-sm text-muted">Owner: {{ watch.owner_name }}</p>
                                     <details v-if="watch.remarks" class="mt-1 text-sm">
                                         <summary class="cursor-pointer font-medium text-accent">Remarks</summary>
@@ -204,11 +208,16 @@ function save() {
                 <li v-for="watch in rows" :key="watch.id" class="min-w-0 rounded-xl border border-line bg-surface p-4">
                     <div class="flex items-center gap-3">
                         <button v-if="watch.photo_url" type="button" @click="openPhoto(watch)" :aria-label="'Enlarge photo of ' + watch.name"
-                            class="size-16 shrink-0 cursor-zoom-in overflow-hidden rounded-lg bg-paper hover:ring-2 hover:ring-accent">
+                            class="relative size-16 shrink-0 cursor-zoom-in overflow-hidden rounded-lg bg-paper hover:ring-2 hover:ring-accent">
                             <img :src="watch.photo_url" alt="" loading="lazy" class="size-full object-cover" />
+                            <ZoomIn :size="20" aria-hidden="true" class="absolute right-0.5 bottom-0.5 rounded bg-black/75 p-0.5 text-white" />
                         </button>
                         <span v-else class="grid size-14 shrink-0 place-items-center rounded-lg bg-tint text-accent"><Watch :size="22" /></span>
-                        <div class="min-w-0 wrap-anywhere"><p class="text-sm text-muted">{{ watch.brand }}</p><h3 class="text-lg leading-snug font-semibold tracking-tight">{{ watch.name }}</h3></div>
+                        <div class="min-w-0 wrap-anywhere">
+                            <p class="text-sm text-muted">{{ watch.brand }}</p>
+                            <h3 class="text-lg leading-snug font-semibold tracking-tight">{{ watch.name }}</h3>
+                            <p v-if="watch.reference_number" class="mt-1 text-sm text-muted">Ref. <span class="font-mono text-ink">{{ watch.reference_number }}</span></p>
+                        </div>
                     </div>
                     <dl class="mt-4 grid grid-cols-2 gap-3 border-t border-line pt-3">
                         <div v-if="signedIn" class="min-w-0"><dt class="text-sm text-muted">Serial number</dt><dd class="wrap-anywhere font-mono text-sm">{{ watch.serial ?? '—' }}</dd></div>
@@ -217,7 +226,6 @@ function save() {
                         <div v-if="tab === 'in_transit'"><dt class="text-sm text-muted">ETA</dt><dd>{{ eta(watch.eta) }}</dd></div>
                         <div v-if="watch.received_on"><dt class="text-sm text-muted">Received on</dt><dd>{{ eta(watch.received_on) }}</dd></div>
                         <div v-if="watch.owner_name" class="min-w-0"><dt class="text-sm text-muted">Owner</dt><dd class="wrap-anywhere">{{ watch.owner_name }}</dd></div>
-                        <div v-if="watch.reference_number" class="min-w-0"><dt class="text-sm text-muted">Reference number</dt><dd class="wrap-anywhere font-mono text-sm">{{ watch.reference_number }}</dd></div>
                         <div v-if="watch.reserved_by" class="min-w-0"><dt class="text-sm text-muted">Reserved by</dt><dd class="wrap-anywhere">{{ watch.reserved_by }}</dd></div>
                         <div v-if="watch.buyer_name" class="min-w-0"><dt class="text-sm text-muted">Buyer</dt><dd class="wrap-anywhere">{{ watch.buyer_name }}</dd></div>
                     </dl>
@@ -232,14 +240,19 @@ function save() {
     </main>
 
     <dialog ref="photoDialog" aria-labelledby="watch-photo-title" @close="previewWatch = null"
-        class="fixed inset-0 m-auto w-[calc(100%_-_2rem)] max-w-4xl overflow-hidden rounded-2xl border border-line bg-surface text-ink">
+        class="fixed inset-0 m-auto max-h-[92dvh] w-[calc(100%_-_2rem)] max-w-4xl overflow-auto rounded-2xl border border-line bg-surface text-ink">
         <header class="flex items-center justify-between gap-3 border-b border-line px-4 py-2">
             <h2 id="watch-photo-title" class="min-w-0 truncate font-semibold">{{ previewWatch?.brand }} {{ previewWatch?.name }}</h2>
             <button type="button" @click="photoDialog.close()" aria-label="Close photo" autofocus
                 class="grid size-11 shrink-0 place-items-center rounded-lg hover:bg-paper"><X :size="22" aria-hidden="true" /></button>
         </header>
-        <img v-if="previewWatch" :src="previewWatch.photo_url" :alt="previewWatch.brand + ' ' + previewWatch.name"
-            class="max-h-[76dvh] w-full bg-paper object-contain" />
+        <div v-if="previewWatch" class="relative grid h-[min(74dvh,48rem)] place-items-center bg-paper">
+            <img v-if="previewState !== 'error'" :src="previewWatch.photo_url" :alt="previewWatch.brand + ' ' + previewWatch.name"
+                @load="previewState = 'ready'" @error="previewState = 'error'"
+                class="absolute inset-0 size-full object-contain" :class="{ invisible: previewState !== 'ready' }" />
+            <p v-if="previewState === 'loading'" role="status" class="p-4 text-muted">Loading photo…</p>
+            <p v-if="previewState === 'error'" role="alert" class="p-4 text-center text-muted">This photo couldn’t load.</p>
+        </div>
     </dialog>
 
     <dialog v-if="canManage" ref="dialog" aria-labelledby="add-title" @cancel="form.processing && $event.preventDefault()"

@@ -31,18 +31,18 @@ class WatchController
     {
         $user = $request->user();
         $canManage = $user?->can('manage-inventory') ?? false;
-        $fields = ['id', 'brand', 'name', 'status', 'eta', 'received_on', 'reseller_price', 'remarks'];
+        $fields = ['id', 'brand', 'name', 'status', 'eta', 'received_on', 'reseller_price', 'remarks', 'reference_number'];
         if ($user) {
             $fields = [...$fields, 'serial', 'rfid'];
         }
         if ($canManage) {
-            $fields = [...$fields, 'reserved_by', 'buyer_name', 'owner_name', 'reference_number'];
+            $fields = [...$fields, 'reserved_by', 'buyer_name', 'owner_name'];
         }
 
         return Inertia::render('Inventory', [
             'watches' => Watch::latest('id')->get()->map(fn (Watch $watch) => [
                 ...$watch->only($fields),
-                'photo_url' => $watch->photo_path ? route('watches.photo', $watch) : null,
+                'photo_url' => $watch->photo_path ? route('watches.photo', $watch, absolute: false) : null,
             ]),
             'saved' => session('watch_saved'),
             'signedIn' => $user !== null,
