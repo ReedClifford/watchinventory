@@ -17,7 +17,7 @@ const tab = ref('on_hand')
 const query = ref('')
 const dialog = ref()
 const editing = ref(null)
-const form = useForm({ brand: '', name: '', serial: '', rfid: '', reseller_price: '', status: 'on_hand', eta: '', photo: null, reserved_by: '', buyer_name: '' })
+const form = useForm({ brand: '', name: '', serial: '', rfid: '', reseller_price: '', status: 'on_hand', eta: '', photo: null, reserved_by: '', buyer_name: '', owner_name: '' })
 const fields = [
     { key: 'brand', label: 'Brand', placeholder: 'Tissot', max: 80 },
     { key: 'name', label: 'Watch name', placeholder: 'PRX', max: 100 },
@@ -50,6 +50,7 @@ function openForm(watch = null) {
         form.eta = watch.eta ?? ''
         form.reserved_by = watch.reserved_by ?? ''
         form.buyer_name = watch.buyer_name ?? ''
+        form.owner_name = watch.owner_name ?? ''
     }
     dialog.value.showModal()
 }
@@ -148,6 +149,7 @@ function save() {
                                 <div class="min-w-0 wrap-anywhere">
                                     <p class="font-semibold">{{ watch.name }}</p>
                                     <p class="text-sm text-muted">{{ watch.brand }}</p>
+                                    <p v-if="watch.owner_name" class="text-sm text-muted">Owner: {{ watch.owner_name }}</p>
                                     <p v-if="watch.received_on" class="text-sm text-muted">Received {{ eta(watch.received_on) }}</p>
                                     <p v-if="watch.reserved_by" class="text-sm text-muted">Reserved by {{ watch.reserved_by }}</p>
                                     <p v-if="watch.buyer_name" class="text-sm text-muted">Buyer {{ watch.buyer_name }}</p>
@@ -175,6 +177,7 @@ function save() {
                         <div v-if="signedIn"><dt class="text-sm text-muted">Reseller price</dt><dd class="wrap-anywhere font-semibold tabular-nums">{{ money.format(watch.reseller_price) }}</dd></div>
                         <div v-if="tab === 'in_transit'"><dt class="text-sm text-muted">ETA</dt><dd>{{ eta(watch.eta) }}</dd></div>
                         <div v-if="watch.received_on"><dt class="text-sm text-muted">Received on</dt><dd>{{ eta(watch.received_on) }}</dd></div>
+                        <div v-if="watch.owner_name" class="min-w-0"><dt class="text-sm text-muted">Owner</dt><dd class="wrap-anywhere">{{ watch.owner_name }}</dd></div>
                         <div v-if="watch.reserved_by" class="min-w-0"><dt class="text-sm text-muted">Reserved by</dt><dd class="wrap-anywhere">{{ watch.reserved_by }}</dd></div>
                         <div v-if="watch.buyer_name" class="min-w-0"><dt class="text-sm text-muted">Buyer</dt><dd class="wrap-anywhere">{{ watch.buyer_name }}</dd></div>
                     </dl>
@@ -213,6 +216,10 @@ function save() {
                 <label v-if="form.status === 'in_transit'" class="block text-sm font-medium">ETA
                     <input v-model="form.eta" type="date" required :class="inputClass" :aria-invalid="!!form.errors.eta" />
                     <span v-if="form.errors.eta" class="mt-1 block text-danger">{{ form.errors.eta }}</span>
+                </label>
+                <label class="block text-sm font-medium">Owner name <span class="font-normal text-muted">(optional)</span>
+                    <input v-model="form.owner_name" maxlength="120" :class="inputClass" :aria-invalid="!!form.errors.owner_name" />
+                    <span v-if="form.errors.owner_name" class="mt-1 block text-danger">{{ form.errors.owner_name }}</span>
                 </label>
                 <label v-if="editing && ['reserved', 'sold'].includes(form.status)" class="block text-sm font-medium">Reserved by
                     <input v-model="form.reserved_by" :required="form.status === 'reserved'" maxlength="120" :class="inputClass" :aria-invalid="!!form.errors.reserved_by" />
