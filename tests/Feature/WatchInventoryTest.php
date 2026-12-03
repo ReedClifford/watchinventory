@@ -20,7 +20,8 @@ class WatchInventoryTest extends TestCase
         $this->actingAs($admin);
         Storage::fake('local');
         $watch = ['brand' => 'Tissot', 'name' => 'PRX', 'serial' => 'PRX-001',
-            'rfid' => 'TAG-001', 'reseller_price' => '24000.50', 'status' => 'on_hand', 'owner_name' => 'Original Owner', 'remarks' => 'Box included'];
+            'rfid' => 'TAG-001', 'reseller_price' => '24000.50', 'status' => 'on_hand', 'owner_name' => 'Original Owner', 'remarks' => 'Box included',
+            'reference_number' => 'T137.407.11.041.00'];
 
         $this->post('/watches', $watch)->assertRedirect('/');
         $this->assertDatabaseHas('watches', [...$watch, 'eta' => null, 'photo_path' => null]);
@@ -45,6 +46,7 @@ class WatchInventoryTest extends TestCase
             ->where('watches.1.status', 'on_hand')
             ->where('watches.1.owner_name', 'Original Owner')
             ->where('watches.1.remarks', 'Box included')
+            ->where('watches.1.reference_number', 'T137.407.11.041.00')
         );
 
         $saved = Watch::where('serial', 'PRX-002')->firstOrFail();
@@ -94,6 +96,7 @@ class WatchInventoryTest extends TestCase
             'brand' => 'Tissot', 'name' => 'PRX', 'serial' => 'PRX-003',
             'rfid' => 'TAG-003', 'reseller_price' => '12000.00', 'status' => 'sold',
             'reserved_by' => 'Test Reservation', 'buyer_name' => 'Test Buyer', 'owner_name' => 'Private Owner', 'remarks' => 'Private note',
+            'reference_number' => 'T137.407.11.041.00',
         ]);
         $url = '/watches/'.$watch->id;
 
@@ -108,6 +111,7 @@ class WatchInventoryTest extends TestCase
             ->missing('watches.0.buyer_name')
             ->missing('watches.0.owner_name')
             ->missing('watches.0.remarks')
+            ->missing('watches.0.reference_number')
         );
         $this->get('/watches/report')->assertRedirect('/login');
         $this->post('/login', ['email' => $viewer->email, 'password' => 'wrong'])->assertSessionHasErrors('email');
@@ -121,6 +125,7 @@ class WatchInventoryTest extends TestCase
             ->missing('watches.0.buyer_name')
             ->missing('watches.0.owner_name')
             ->missing('watches.0.remarks')
+            ->missing('watches.0.reference_number')
         );
         $this->post('/watches')->assertForbidden();
         $this->patch($url)->assertForbidden();

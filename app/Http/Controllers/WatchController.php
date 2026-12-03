@@ -36,7 +36,7 @@ class WatchController
             $fields = [...$fields, 'serial', 'rfid', 'reseller_price'];
         }
         if ($canManage) {
-            $fields = [...$fields, 'reserved_by', 'buyer_name', 'owner_name', 'remarks'];
+            $fields = [...$fields, 'reserved_by', 'buyer_name', 'owner_name', 'remarks', 'reference_number'];
         }
 
         return Inertia::render('Inventory', [
@@ -168,6 +168,7 @@ class WatchController
             'photo' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:20480',
             'owner_name' => 'nullable|string|max:120',
             'remarks' => 'nullable|string|max:1000',
+            'reference_number' => 'nullable|string|max:100',
             'reserved_by' => $watch && in_array($status, ['reserved', 'sold'], true)
                 ? ($status === 'reserved' ? 'required|string|max:120' : 'nullable|string|max:120')
                 : 'exclude',

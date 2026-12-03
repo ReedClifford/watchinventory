@@ -19,7 +19,7 @@ const dialog = ref()
 const editing = ref(null)
 const photoInput = ref()
 const photoError = ref('')
-const form = useForm({ brand: '', name: '', serial: '', rfid: '', reseller_price: '', status: 'on_hand', eta: '', photo: null, reserved_by: '', buyer_name: '', owner_name: '', remarks: '' })
+const form = useForm({ brand: '', name: '', serial: '', rfid: '', reseller_price: '', status: 'on_hand', eta: '', photo: null, reserved_by: '', buyer_name: '', owner_name: '', remarks: '', reference_number: '' })
 const maxPhotoBytes = 20 * 1024 * 1024
 const photoSize = computed(() => form.photo ? (form.photo.size / 1024 / 1024).toFixed(1) : '')
 const fields = [
@@ -27,6 +27,7 @@ const fields = [
     { key: 'name', label: 'Watch name', placeholder: 'PRX', max: 100 },
     { key: 'serial', label: 'Serial number', placeholder: 'Enter serial number', max: 100, optional: true },
     { key: 'rfid', label: 'RFID', placeholder: 'Enter RFID tag', max: 100, optional: true },
+    { key: 'reference_number', label: 'Reference number', placeholder: 'Enter reference number', max: 100, optional: true },
 ]
 const counts = computed(() => Object.fromEntries(tabs.map(item => [
     item.key, props.watches.filter(watch => watch.status === item.key).length,
@@ -36,7 +37,7 @@ const activeTab = computed(() => tabs.find(item => item.key === tab.value))
 const rows = computed(() => {
     const term = query.value.trim().toLowerCase()
     return props.watches.filter(watch => watch.status === tab.value &&
-        [watch.brand, watch.name, watch.serial, watch.rfid].some(value => value?.toLowerCase().includes(term)))
+        [watch.brand, watch.name, watch.serial, watch.rfid, watch.reference_number].some(value => value?.toLowerCase().includes(term)))
 })
 const money = new Intl.NumberFormat('en-PH', { style: 'currency', currency: 'PHP' })
 const dates = new Intl.DateTimeFormat('en-PH', { dateStyle: 'medium', timeZone: 'UTC' })
@@ -169,6 +170,7 @@ function save() {
                                 <div class="min-w-0 wrap-anywhere">
                                     <p class="font-semibold">{{ watch.name }}</p>
                                     <p class="text-sm text-muted">{{ watch.brand }}</p>
+                                    <p v-if="watch.reference_number" class="text-sm text-muted">Ref. <span class="font-mono">{{ watch.reference_number }}</span></p>
                                     <p v-if="watch.owner_name" class="text-sm text-muted">Owner: {{ watch.owner_name }}</p>
                                     <details v-if="watch.remarks" class="mt-1 text-sm">
                                         <summary class="cursor-pointer font-medium text-accent">Remarks</summary>
@@ -202,6 +204,7 @@ function save() {
                         <div v-if="tab === 'in_transit'"><dt class="text-sm text-muted">ETA</dt><dd>{{ eta(watch.eta) }}</dd></div>
                         <div v-if="watch.received_on"><dt class="text-sm text-muted">Received on</dt><dd>{{ eta(watch.received_on) }}</dd></div>
                         <div v-if="watch.owner_name" class="min-w-0"><dt class="text-sm text-muted">Owner</dt><dd class="wrap-anywhere">{{ watch.owner_name }}</dd></div>
+                        <div v-if="watch.reference_number" class="min-w-0"><dt class="text-sm text-muted">Reference number</dt><dd class="wrap-anywhere font-mono text-sm">{{ watch.reference_number }}</dd></div>
                         <div v-if="watch.reserved_by" class="min-w-0"><dt class="text-sm text-muted">Reserved by</dt><dd class="wrap-anywhere">{{ watch.reserved_by }}</dd></div>
                         <div v-if="watch.buyer_name" class="min-w-0"><dt class="text-sm text-muted">Buyer</dt><dd class="wrap-anywhere">{{ watch.buyer_name }}</dd></div>
                     </dl>
