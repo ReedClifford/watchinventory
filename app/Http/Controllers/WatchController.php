@@ -142,7 +142,7 @@ class WatchController
             foreach (Watch::lazyById() as $watch) {
                 $identifiers = array_map(
                     fn (string $value) => preg_match('/^[\s\x00-\x1F]*[=+@-]|^[\t\r\n]/', $value) ? "'".$value : $value,
-                    [$watch->brand, $watch->name, $watch->serial, $watch->rfid],
+                    [$watch->brand, $watch->name, $watch->serial, $watch->rfid ?? ''],
                 );
                 fputcsv($output, [
                     ...$identifiers, $watch->reseller_price, self::STATUS_LABELS[$watch->status],
@@ -161,7 +161,7 @@ class WatchController
             'brand' => 'required|string|max:80',
             'name' => 'required|string|max:100',
             'serial' => ['required', 'string', 'max:100', Rule::unique('watches')->ignore($watch?->id)],
-            'rfid' => ['required', 'string', 'max:100', Rule::unique('watches')->ignore($watch?->id)],
+            'rfid' => ['nullable', 'string', 'max:100', Rule::unique('watches')->ignore($watch?->id)],
             'reseller_price' => 'required|numeric|decimal:0,2|min:0|max:9999999999.99',
             'status' => $watch ? 'exclude' : 'required|in:on_hand,in_transit',
             'eta' => $status === 'in_transit' ? 'required|date_format:Y-m-d' : 'exclude',

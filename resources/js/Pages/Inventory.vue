@@ -22,7 +22,7 @@ const fields = [
     { key: 'brand', label: 'Brand', placeholder: 'Tissot', max: 80 },
     { key: 'name', label: 'Watch name', placeholder: 'PRX', max: 100 },
     { key: 'serial', label: 'Serial number', placeholder: 'Enter serial number', max: 100 },
-    { key: 'rfid', label: 'RFID', placeholder: 'Enter RFID tag', max: 100 },
+    { key: 'rfid', label: 'RFID', placeholder: 'Enter RFID tag', max: 100, optional: true },
 ]
 const counts = computed(() => Object.fromEntries(tabs.map(item => [
     item.key, props.watches.filter(watch => watch.status === item.key).length,
@@ -45,7 +45,7 @@ function openForm(watch = null) {
     dialog.value.querySelector('form').reset()
     form.status = watch?.status ?? (tab.value === 'in_transit' ? 'in_transit' : 'on_hand')
     if (watch) {
-        for (const field of fields) form[field.key] = watch[field.key]
+        for (const field of fields) form[field.key] = watch[field.key] ?? ''
         form.reseller_price = watch.reseller_price
         form.eta = watch.eta ?? ''
         form.reserved_by = watch.reserved_by ?? ''
@@ -157,7 +157,7 @@ function save() {
                             </div>
                         </td>
                         <td class="wrap-anywhere px-4 py-3 font-mono text-sm">{{ watch.serial }}</td>
-                        <td class="wrap-anywhere px-4 py-3 font-mono text-sm">{{ watch.rfid }}</td>
+                        <td class="wrap-anywhere px-4 py-3 font-mono text-sm">{{ watch.rfid ?? '—' }}</td>
                         <td class="wrap-anywhere px-4 py-3 text-right font-mono text-sm font-semibold">{{ money.format(watch.reseller_price) }}</td>
                         <td v-if="tab === 'in_transit'" class="px-4 py-3">{{ eta(watch.eta) }}</td>
                         <td v-if="canManage" class="px-4 py-3"><WatchActions :watch="watch" @edit="openForm" /></td>
@@ -173,7 +173,7 @@ function save() {
                     </div>
                     <dl v-if="signedIn || tab === 'in_transit' || watch.received_on" class="mt-4 grid grid-cols-2 gap-3 border-t border-line pt-3">
                         <div v-if="signedIn" class="min-w-0"><dt class="text-sm text-muted">Serial number</dt><dd class="wrap-anywhere font-mono text-sm">{{ watch.serial }}</dd></div>
-                        <div v-if="signedIn" class="min-w-0"><dt class="text-sm text-muted">RFID</dt><dd class="wrap-anywhere font-mono text-sm">{{ watch.rfid }}</dd></div>
+                        <div v-if="signedIn" class="min-w-0"><dt class="text-sm text-muted">RFID</dt><dd class="wrap-anywhere font-mono text-sm">{{ watch.rfid ?? '—' }}</dd></div>
                         <div v-if="signedIn"><dt class="text-sm text-muted">Reseller price</dt><dd class="wrap-anywhere font-semibold tabular-nums">{{ money.format(watch.reseller_price) }}</dd></div>
                         <div v-if="tab === 'in_transit'"><dt class="text-sm text-muted">ETA</dt><dd>{{ eta(watch.eta) }}</dd></div>
                         <div v-if="watch.received_on"><dt class="text-sm text-muted">Received on</dt><dd>{{ eta(watch.received_on) }}</dd></div>
@@ -206,7 +206,8 @@ function save() {
                     <span v-if="form.errors.status" class="mt-1 block text-danger">{{ form.errors.status }}</span>
                 </label>
                 <label v-for="field in fields" :key="field.key" class="block text-sm font-medium">{{ field.label }}
-                    <input v-model="form[field.key]" required :maxlength="field.max" :placeholder="field.placeholder" :class="inputClass" :aria-invalid="!!form.errors[field.key]" />
+                    <span v-if="field.optional" class="font-normal text-muted">(optional)</span>
+                    <input v-model="form[field.key]" :required="!field.optional" :maxlength="field.max" :placeholder="field.placeholder" :class="inputClass" :aria-invalid="!!form.errors[field.key]" />
                     <span v-if="form.errors[field.key]" class="mt-1 block text-danger">{{ form.errors[field.key] }}</span>
                 </label>
                 <label class="block text-sm font-medium">Reseller price (PHP)

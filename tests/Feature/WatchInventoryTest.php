@@ -64,6 +64,14 @@ class WatchInventoryTest extends TestCase
         $pdf = $this->get('/watches/report')->assertOk()->assertHeader('Content-Type', 'application/pdf')
             ->assertDownload('watch-inventory-'.$date.'.pdf');
         $this->assertStringStartsWith('%PDF-', $pdf->getContent());
+
+        $this->post('/watches', [...$watch, 'serial' => 'PRX-004', 'rfid' => ''])->assertRedirect('/');
+        $withoutRfid = array_diff_key($watch, ['rfid' => true]);
+        $this->post('/watches', [...$withoutRfid, 'serial' => 'PRX-005'])->assertRedirect('/');
+        $this->assertDatabaseHas('watches', ['serial' => 'PRX-004', 'rfid' => null]);
+        $this->assertDatabaseHas('watches', ['serial' => 'PRX-005', 'rfid' => null]);
+        $csv = $this->get('/watches/export')->assertOk()->streamedContent();
+        $this->assertStringContainsString('PRX-005,,24000.50', $csv);
     }
 
     public function test_viewers_can_sign_in_and_view_but_cannot_manage_inventory(): void
